@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#10131d">
+  <meta name="description" content="DE DEN AI STUDIO - AI TikTok content manager">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <title>DE DEN AI STUDIO</title>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">D</div><div><b>DE DEN</b><small>AI STUDIO</small></div></div>
+      <nav>
+        <button class="nav active" data-page="dashboard">▦ <span>Dashboard</span></button>
+        <button class="nav" data-page="accounts">◎ <span>Akun TikTok</span></button>
+        <button class="nav" data-page="creator">✦ <span>AI Content Creator</span></button>
+        <button class="nav" data-page="library">▤ <span>Konten Saya</span></button>
+        <button class="nav" data-page="monetization">↗ <span>Monetisasi</span></button>
+        <button class="nav" data-page="settings">⚙ <span>Pengaturan</span></button>
+      </nav>
+      <div class="sidebar-foot"><span class="dot"></span> Sistem siap digunakan<br><small id="connection-label">Mode lokal / demo</small></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button id="menu-btn" class="icon-btn" aria-label="Menu">☰</button>
+        <div><div class="eyebrow">WORKSPACE KREATOR</div><h1 id="page-title">Dashboard</h1></div>
+        <div class="top-actions"><span class="avatar">DNJ</span></div>
+      </header>
+
+      <section id="page-dashboard" class="page active">
+        <div class="hero">
+          <div><span class="pill">✦ AI CREATOR COMMAND CENTER</span><h2>Konten jalan,<br><em>lu tinggal pantau.</em></h2><p>Kelola ide, produksi, dan performa konten TikTok dari satu tempat.</p><button class="primary" data-go="creator">＋ Buat konten AI</button></div>
+          <div class="hero-orb"><div class="orb-inner">AI<br><b>∞</b></div></div>
+        </div>
+        <div class="stats">
+          <article class="stat"><span>Total akun</span><b id="stat-accounts">0</b><small>Akun terdaftar</small></article>
+          <article class="stat"><span>Konten dibuat</span><b id="stat-content">0</b><small>Di library lu</small></article>
+          <article class="stat"><span>Siap diposting</span><b id="stat-ready">0</b><small>Draft / terjadwal</small></article>
+          <article class="stat"><span>Mode sistem</span><b class="status-text">LOKAL</b><small id="stat-mode">Belum terhubung cloud</small></article>
+        </div>
+        <div class="section-head"><div><div class="eyebrow">MULAI DARI SINI</div><h3>Command center</h3></div></div>
+        <div class="quick-grid">
+          <button class="quick-card" data-go="creator"><span class="quick-icon">✦</span><b>Buat ide & naskah</b><small>AI bikin hook, script, caption</small><span class="arrow">↗</span></button>
+          <button class="quick-card" data-go="accounts"><span class="quick-icon">◎</span><b>Kelola akun</b><small>Tambah akun TikTok lu</small><span class="arrow">↗</span></button>
+          <button class="quick-card" data-go="library"><span class="quick-icon">▤</span><b>Library konten</b><small>Simpan dan kelola draft</small><span class="arrow">↗</span></button>
+        </div>
+        <div class="notice"><b>Catatan integrasi</b><p>Dashboard dan penyimpanan lokal sudah bisa dipakai. Pembuatan naskah AI aktif setelah API dikonfigurasi. Publikasi TikTok memerlukan aplikasi developer, izin resmi, dan audit TikTok.</p></div>
+      </section>
+
+      <section id="page-accounts" class="page">
+        <div class="section-head"><div><div class="eyebrow">MULTI ACCOUNT</div><h3>Akun TikTok</h3><p>Catat akun yang ingin lu kelola.</p></div><button class="primary small" id="add-account">＋ Tambah akun</button></div>
+        <div id="accounts-list" class="cards-list"></div>
+        <div class="notice"><b>Keamanan akun</b><p>Jangan masukkan password TikTok di sini. Koneksi akun resmi nantinya memakai OAuth TikTok, jadi lu memberikan izin tanpa membagikan password.</p></div>
+      </section>
+
+      <section id="page-creator" class="page">
+        <div class="eyebrow">AI CONTENT ENGINE</div><h3>Bikin konten baru</h3><p class="muted">Isi topik dan gaya konten. AI akan menyusun paket konten TikTok.</p>
+        <div class="panel form-panel">
+          <label>Topik / produk<input id="topic" placeholder="Contoh: jualan panci serbaguna"></label>
+          <div class="two-col">
+            <label>Niche<select id="niche"><option>Komedi dan hiburan</option><option>Affiliate / jualan</option><option>Bisnis dan uang</option><option>Masak dan kuliner</option><option>Edukasi</option><option>Gaming</option><option>Vlog keseharian</option></select></label>
+            <label>Durasi<select id="duration"><option>30 detik</option><option>15 detik</option><option>45 detik</option><option>60 detik</option></select></label>
+          </div>
+          <label>Gaya bahasa<select id="tone"><option>Natural, lucu, merakyat</option><option>Serius dan meyakinkan</option><option>Absurd dan kocak</option><option>Storytelling emosional</option><option>Hard selling</option></select></label>
+          <label>Catatan tambahan<textarea id="extra" rows="3" placeholder="Misalnya karakter tukang sales, target penonton, keunggulan produk..."></textarea></label>
+          <button class="primary" id="generate-btn">✦ Generate paket konten AI</button>
+          <div id="ai-status" class="inline-status"></div>
+        </div>
+        <div id="result-wrap" class="panel result-panel hidden">
+          <div class="result-head"><div><div class="eyebrow">HASIL AI</div><h3 id="result-title">Paket konten</h3></div><button class="secondary small" id="save-content">Simpan ke library</button></div>
+          <div id="result-body"></div>
+        </div>
+      </section>
+
+      <section id="page-library" class="page">
+        <div class="section-head"><div><div class="eyebrow">CONTENT LIBRARY</div><h3>Konten saya</h3><p class="muted">Semua draft tersimpan di perangkat ini.</p></div></div>
+        <div id="library-list" class="cards-list"></div>
+      </section>
+
+      <section id="page-monetization" class="page">
+        <div class="eyebrow">REVENUE WORKSPACE</div><h3>Pusat monetisasi</h3>
+        <p class="muted">AI membantu menyiapkan strategi. Pendapatan tetap bergantung pada kelayakan akun, performa, dan aturan program TikTok.</p>
+        <div class="quick-grid">
+          <article class="quick-card static"><span class="quick-icon">🛍</span><b>TikTok Affiliate</b><small>Ide promosi, hook, script produk, CTA.</small></article>
+          <article class="quick-card static"><span class="quick-icon">◉</span><b>Creator Rewards</b><small>Pantau persyaratan dan kelayakan di aplikasi TikTok.</small></article>
+          <article class="quick-card static"><span class="quick-icon">🤝</span><b>Brand deal</b><small>Siapkan media kit dan proposal kerja sama.</small></article>
+        </div>
+        <div class="notice warning"><b>Belum ada jaminan penghasilan</b><p>Aplikasi tidak bisa menjamin viral, menerima undangan monetisasi, atau mencairkan uang. Jangan percaya layanan yang meminta password atau menjanjikan pendapatan pasti.</p></div>
+      </section>
+
+      <section id="page-settings" class="page">
+        <div class="eyebrow">CONFIGURATION</div><h3>Pengaturan aplikasi</h3>
+        <div class="panel">
+          <h4>Hubungkan Supabase (cloud)</h4><p class="muted">Masukkan Project URL dan anon/publishable key dari proyek Supabase lu. Nilai ini bukan service-role key.</p>
+          <label>Supabase Project URL<input id="supabase-url" placeholder="https://xxxx.supabase.co"></label>
+          <label>Supabase anon / publishable key<textarea id="supabase-key" rows="2" placeholder="eyJ... atau sb_publishable_..."></textarea></label>
+          <button class="primary" id="connect-cloud">Simpan & hubungkan</button>
+          <div id="cloud-status" class="inline-status"></div>
+        </div>
+        <div class="panel">
+          <h4>Akun cloud</h4>
+          <label>Email<input id="auth-email" type="email" placeholder="email@contoh.com"></label>
+          <label>Password<input id="auth-password" type="password" placeholder="Minimal 6 karakter"></label>
+          <div class="button-row"><button class="primary" id="signup">Daftar</button><button class="secondary" id="login">Login</button><button class="secondary" id="logout">Logout</button></div>
+          <div id="auth-status" class="inline-status"></div>
+        </div>
+        <div class="panel">
+          <h4>Mode AI</h4><p class="muted">Kunci OpenAI disimpan di server Supabase Edge Function, bukan di aplikasi HP. Ikuti README untuk memasangnya.</p>
+          <div class="secure-row"><span>🔒</span><div><b>Jangan tempel API key OpenAI di aplikasi/browser.</b><small>Gunakan Supabase Edge Function Secrets.</small></div></div>
+        </div>
+      </section>
+      <footer>DE DEN AI STUDIO <span>•</span> Build 0.1.0 · Mobile-first</footer>
+    </main>
+  </div>
+  <div id="toast" class="toast"></div>
+  <dialog id="account-dialog">
+    <form method="dialog" id="account-form">
+      <div class="dialog-head"><h3>Tambah akun TikTok</h3><button class="icon-btn" value="cancel">✕</button></div>
+      <label>Nama akun<input id="account-name" required placeholder="Contoh: Deden Jualan"></label>
+      <label>Username TikTok<input id="account-handle" required placeholder="@username"></label>
+      <label>Niche akun<input id="account-niche" placeholder="Komedi, affiliate, kuliner..."></label>
+      <button class="primary" id="save-account" value="default">Simpan akun</button>
+    </form>
+  </dialog>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
