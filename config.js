@@ -1,2 +1,5 @@
-// Isi dari menu Pengaturan di aplikasi. Jangan masukkan OpenAI secret di sini.
-window.APP_CONFIG = window.APP_CONFIG || {};
+
+window.APP_CONFIG = {
+  SUPABASE_URL: "https://ccvsezxdhkwicamvzfac.supabase.co/rest/v1/",
+  SUPABASE_ANON_KEY: "sb_publishable_DNIa2PQAfG_X_K3k7-d_yg_pwaeI4oQ"
+};
