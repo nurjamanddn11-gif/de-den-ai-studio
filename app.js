@@ -1,36 +1,377 @@
+
 (() => {
 const $ = id => document.getElementById(id);
+
 const store = {
-  get(k, fallback=[]) { try { return JSON.parse(localStorage.getItem("dd_"+k)) ?? fallback; } catch { return fallback; } },
-  set(k,v) { localStorage.setItem("dd_"+k, JSON.stringify(v)); }
+  get(k, fallback=[]) {
+    try {
+      return JSON.parse(localStorage.getItem("dd_"+k)) ?? fallback;
+    } catch {
+      return fallback;
+    }
+  },
+  set(k,v) {
+    localStorage.setItem("dd_"+k, JSON.stringify(v));
+  }
 };
-let accounts = store.get("accounts"), contents = store.get("contents"), latestResult = null, sb = null, session = null;
-const titles={dashboard:"Dashboard",accounts:"Akun TikTok",creator:"AI Content Creator",library:"Konten Saya",monetization:"Monetisasi",settings:"Pengaturan"};
-function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600)}
-function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function navigate(page){document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));$("page-"+page).classList.add("active");document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("page-title").textContent=titles[page];document.querySelector(".sidebar").classList.remove("open");if(page==="dashboard")renderStats();if(page==="accounts")renderAccounts();if(page==="library")renderLibrary()}
+
+let accounts = store.get("accounts");
+let contents = store.get("contents");
+let latestResult = null;
+let sb = null;
+let session = null;
+
+const titles = {
+  dashboard:"Dashboard",
+  accounts:"Akun TikTok",
+  creator:"AI Content Creator",
+  library:"Konten Saya",
+  monetization:"Monetisasi",
+  settings:"Pengaturan"
+};
+
+function toast(msg) {
+  const t=$("toast");
+  t.textContent=msg;
+  t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),2600);
+}
+
+function escapeHtml(s="") {
+  return String(s).replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",
+    '"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+function navigate(page) {
+  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+  $("page-"+page).classList.add("active");
+  document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.page===page));
+  $("page-title").textContent=titles[page];
+  document.querySelector(".sidebar").classList.remove("open");
+  if(page==="dashboard")renderStats();
+  if(page==="accounts")renderAccounts();
+  if(page==="library")renderLibrary();
+}
+
 document.querySelectorAll(".nav").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.go)));
+
 $("menu-btn").onclick=()=>document.querySelector(".sidebar").classList.toggle("open");
-function renderStats(){$("stat-accounts").textContent=accounts.length;$("stat-content").textContent=contents.length;$("stat-ready").textContent=contents.filter(c=>["Draft","Terjadwal","Siap diposting"].includes(c.status)).length}
-function renderAccounts(){const root=$("accounts-list");root.innerHTML=accounts.length?accounts.map((a,i)=>`<div class="list-card"><div class="quick-icon">◎</div><div class="list-main"><b>${escapeHtml(a.name)}</b><small>${escapeHtml(a.handle)} · ${escapeHtml(a.niche||"Niche belum diisi")}</small></div><button data-delete-account="${i}">Hapus</button></div>`).join(""):`<div class="empty">Belum ada akun. Tekan “Tambah akun” untuk mulai.</div>`;root.querySelectorAll("[data-delete-account]").forEach(b=>b.onclick=()=>{accounts.splice(+b.dataset.deleteAccount,1);store.set("accounts",accounts);renderAccounts();renderStats()})}
-function renderLibrary(){const root=$("library-list");root.innerHTML=contents.length?contents.slice().reverse().map((c,i)=>`<div class="list-card"><div class="quick-icon">▤</div><div class="list-main"><b>${escapeHtml(c.title)}</b><small>${escapeHtml(c.niche)} · ${escapeHtml(c.duration)} · ${escapeHtml(c.status)}</small></div><button data-open="${contents.length-1-i}">Lihat</button><button data-delete="${contents.length-1-i}">Hapus</button></div>`).join(""):`<div class="empty">Belum ada konten. Bikin konten pertama lewat AI Content Creator.</div>`;root.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{contents.splice(+b.dataset.delete,1);store.set("contents",contents);renderLibrary();renderStats()});root.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{const c=contents[+b.dataset.open];latestResult=c;$("result-title").textContent=c.title;$("result-body").innerHTML=renderResult(c);$("result-wrap").classList.remove("hidden");navigate("creator")})}
+
+function renderStats() {
+  $("stat-accounts").textContent=accounts.length;
+  $("stat-content").textContent=contents.length;
+  $("stat-ready").textContent=contents.filter(c=>["Draft","Terjadwal","Siap diposting"].includes(c.status)).length;
+}
+
+function renderAccounts() {
+  const root=$("accounts-list");
+  root.innerHTML=accounts.length?accounts.map((a,i)=>`
+    <div class="list-card">
+      <div class="quick-icon">◎</div>
+      <div class="list-main">
+        <b>${escapeHtml(a.name)}</b>
+        <small>${escapeHtml(a.handle)} · ${escapeHtml(a.niche||"Niche belum diisi")}</small>
+      </div>
+      <button data-delete-account="${i}">Hapus</button>
+    </div>`).join(""):`<div class="empty">Belum ada akun. Tekan “Tambah akun” untuk mulai.</div>`;
+
+  root.querySelectorAll("[data-delete-account]").forEach(b=>b.onclick=()=>{
+    accounts.splice(+b.dataset.deleteAccount,1);
+    store.set("accounts",accounts);
+    renderAccounts();
+    renderStats();
+  });
+}
+
+function renderLibrary() {
+  const root=$("library-list");
+  root.innerHTML=contents.length?contents.slice().reverse().map((c,i)=>`
+    <div class="list-card">
+      <div class="quick-icon">▤</div>
+      <div class="list-main">
+        <b>${escapeHtml(c.title)}</b>
+        <small>${escapeHtml(c.niche)} · ${escapeHtml(c.duration)} · ${escapeHtml(c.status)}</small>
+      </div>
+      <button data-open="${contents.length-1-i}">Lihat</button>
+      <button data-delete="${contents.length-1-i}">Hapus</button>
+    </div>`).join(""):`<div class="empty">Belum ada konten. Bikin konten pertama lewat AI Content Creator.</div>`;
+
+  root.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{
+    contents.splice(+b.dataset.delete,1);
+    store.set("contents",contents);
+    renderLibrary();
+    renderStats();
+  });
+
+  root.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{
+    const c=contents[+b.dataset.open];
+    latestResult=c;
+    $("result-title").textContent=c.title;
+    $("result-body").innerHTML=renderResult(c);
+    $("result-wrap").classList.remove("hidden");
+    navigate("creator");
+  });
+}
+
 $("add-account").onclick=()=> $("account-dialog").showModal();
-$("account-form").addEventListener("submit",e=>{e.preventDefault();accounts.push({name:$("account-name").value.trim(),handle:$("account-handle").value.trim(),niche:$("account-niche").value.trim()});store.set("accounts",accounts);$("account-dialog").close();e.target.reset();renderAccounts();renderStats();toast("Akun ditambahkan")});
-function buildPrompt(){return `Kamu adalah creative strategist TikTok Indonesia. Buat paket konten yang siap diproduksi berdasarkan data berikut.\nTopik/produk: ${$("topic").value}\nNiche: ${$("niche").value}\nDurasi: ${$("duration").value}\nGaya: ${$("tone").value}\nCatatan: ${$("extra").value}\n\nBalas dalam bahasa Indonesia dengan format JSON valid saja, tanpa markdown, dengan properti: title, hook, script, shot_list (array 4-6 adegan), voiceover, caption, hashtags (array), thumbnail_prompt, video_prompt, CTA. Jangan membuat klaim manfaat/hasil produk yang tidak diberikan. Script harus cocok dengan durasi.`}
-function fallbackContent(){const topic=$("topic").value.trim();return {title:`Ide TikTok: ${topic}`,hook:`"Eh, lu pernah kepikiran soal ${topic}?"`,script:`[PEMBUKA] Tarik perhatian penonton tentang ${topic}.\n[ISI] Jelaskan masalah atau cerita utama dengan gaya ${$("tone").value.toLowerCase()}.\n[PENUTUP] Ajak penonton berkomentar atau mencari tahu lebih lanjut.`,shot_list:["Close-up pembuka dengan ekspresi kuat","Tampilkan konteks/topik","Perlihatkan detail utama","Akhiri dengan CTA ke kamera"],voiceover:"Gunakan suara natural, tempo cepat, dan artikulasi jelas.",caption:`Ngomongin ${topic}. Menurut lu gimana?`,hashtags:["#fyp","#tiktokindonesia","#kontenkreator"],thumbnail_prompt:`Thumbnail vertikal TikTok tentang ${topic}, teks besar dan kontras, visual menarik.`,video_prompt:`Video vertikal 9:16 tentang ${topic}, gaya ${$("tone").value}, pacing cepat, subtitle bahasa Indonesia.`,CTA:"Tulis pendapat lu di komentar!"}}
-function renderResult(c){const fields=[["HOOK",c.hook],["SCRIPT",c.script],["SHOT LIST",(c.shot_list||[]).map((x,i)=>`${i+1}. ${x}`).join("\n")],["VOICE OVER",c.voiceover],["CAPTION",c.caption],["HASHTAG",(c.hashtags||[]).join(" ")],["PROMPT THUMBNAIL",c.thumbnail_prompt],["PROMPT VIDEO",c.video_prompt],["CTA",c.CTA||c.cta]];return fields.filter(x=>x[1]).map(x=>`<div class="result-block"><h4>${escapeHtml(x[0])}</h4><p>${escapeHtml(x[1])}</p></div>`).join("")}
-$("generate-btn").onclick=async()=>{if(!$("topic").value.trim()){toast("Isi topik atau produk dulu");return}const btn=$("generate-btn");btn.disabled=true;btn.textContent="✦ Sedang membuat...";$("ai-status").textContent="Menyiapkan paket konten...";let data=null;
-  if(sb){try{const {data:d,error}=await sb.functions.invoke("generate-content",{body:{prompt:buildPrompt()}});if(error)throw error;data=d.content||d; if(typeof data==="string")data=JSON.parse(data)}catch(e){$("ai-status").textContent="AI cloud gagal: "+(e.message||"periksa konfigurasi").slice(0,180)}}
-  if(!data){data=fallbackContent();$("ai-status").textContent="Mode contoh aktif. Hubungkan Supabase dan pasang Edge Function agar hasil dibuat oleh AI sungguhan."}
-  latestResult={...data,niche:$("niche").value,duration:$("duration").value,status:"Draft",created_at:new Date().toISOString()};$("result-title").textContent=data.title||"Paket konten baru";$("result-body").innerHTML=renderResult(latestResult);$("result-wrap").classList.remove("hidden");btn.disabled=false;btn.textContent="✦ Generate paket konten AI"};
-$("save-content").onclick=()=>{if(!latestResult)return;contents.push(latestResult);store.set("contents",contents);renderStats();toast("Konten tersimpan di library")};
-function config(){return {url:localStorage.getItem("dd_sb_url")||"",key:localStorage.getItem("dd_sb_key")||""}}
-async function connect(){const c=config();if(!c.url||!c.key){$("connection-label").textContent="Mode lokal / demo";return false}if(!window.supabase){$("cloud-status").textContent="Library Supabase belum termuat. Periksa koneksi internet.";return false}try{sb=window.supabase.createClient(c.url,c.key);$("connection-label").textContent="Cloud configured";$("stat-mode").textContent="Cloud terkonfigurasi";$("cloud-status").textContent="Supabase berhasil dikonfigurasi. Silakan daftar atau login.";return true}catch(e){$("cloud-status").textContent=e.message;return false}}
-$("connect-cloud").onclick=async()=>{localStorage.setItem("dd_sb_url",$("supabase-url").value.trim());localStorage.setItem("dd_sb_key",$("supabase-key").value.trim());await connect();toast("Konfigurasi cloud disimpan")};
-$("signup").onclick=async()=>{if(!sb){toast("Hubungkan Supabase dulu");return}const {data,error}=await sb.auth.signUp({email:$("auth-email").value,password:$("auth-password").value});$("auth-status").textContent=error?error.message:"Pendaftaran dikirim. Cek email jika verifikasi diaktifkan.";session=data.session};
-$("login").onclick=async()=>{if(!sb){toast("Hubungkan Supabase dulu");return}const {data,error}=await sb.auth.signInWithPassword({email:$("auth-email").value,password:$("auth-password").value});$("auth-status").textContent=error?error.message:"Login berhasil.";session=data.session};
-$("logout").onclick=async()=>{if(sb)await sb.auth.signOut();session=null;$("auth-status").textContent="Logout berhasil."};
-async function init(){const c=config();$("supabase-url").value=c.url;$("supabase-key").value=c.key;await connect();renderStats();renderAccounts();renderLibrary();if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});}
+
+$("account-form").addEventListener("submit",e=>{
+  e.preventDefault();
+  accounts.push({
+    name:$("account-name").value.trim(),
+    handle:$("account-handle").value.trim(),
+    niche:$("account-niche").value.trim()
+  });
+  store.set("accounts",accounts);
+  $("account-dialog").close();
+  e.target.reset();
+  renderAccounts();
+  renderStats();
+  toast("Akun ditambahkan");
+});
+
+function buildPrompt() {
+  return `Kamu adalah creative strategist TikTok Indonesia.
+Buat paket konten yang siap diproduksi berdasarkan data berikut.
+
+Topik/produk: ${$("topic").value}
+Niche: ${$("niche").value}
+Durasi: ${$("duration").value}
+Gaya: ${$("tone").value}
+Catatan: ${$("extra").value}
+
+Balas dalam bahasa Indonesia dengan format JSON valid saja, tanpa markdown, dengan properti:
+title, hook, script, shot_list (array 4-6 adegan), voiceover, caption, hashtags (array), thumbnail_prompt, video_prompt, CTA.
+
+Jangan membuat klaim manfaat/hasil produk yang tidak diberikan. Script harus cocok dengan durasi.`;
+}
+
+function fallbackContent() {
+  const topic=$("topic").value.trim();
+  return {
+    title:`Ide TikTok: ${topic}`,
+    hook:`"Eh, lu pernah kepikiran soal ${topic}?"`,
+    script:`[PEMBUKA] Tarik perhatian penonton tentang ${topic}.
+[ISI] Jelaskan masalah atau cerita utama dengan gaya ${$("tone").value.toLowerCase()}.
+[PENUTUP] Ajak penonton berkomentar atau mencari tahu lebih lanjut.`,
+    shot_list:[
+      "Close-up pembuka dengan ekspresi kuat",
+      "Tampilkan konteks/topik",
+      "Perlihatkan detail utama",
+      "Akhiri dengan CTA ke kamera"
+    ],
+    voiceover:"Gunakan suara natural, tempo cepat, dan artikulasi jelas.",
+    caption:`Ngomongin ${topic}. Menurut lu gimana?`,
+    hashtags:["#fyp","#tiktokindonesia","#kontenkreator"],
+    thumbnail_prompt:`Thumbnail vertikal TikTok tentang ${topic}, teks besar dan kontras, visual menarik.`,
+    video_prompt:`Video vertikal 9:16 tentang ${topic}, gaya ${$("tone").value}, pacing cepat, subtitle bahasa Indonesia.`,
+    CTA:"Tulis pendapat lu di komentar!"
+  };
+}
+
+function renderResult(c) {
+  const fields=[
+    ["HOOK",c.hook],
+    ["SCRIPT",c.script],
+    ["SHOT LIST",(c.shot_list||[]).map((x,i)=>`${i+1}. ${x}`).join("\n")],
+    ["VOICE OVER",c.voiceover],
+    ["CAPTION",c.caption],
+    ["HASHTAG",(c.hashtags||[]).join(" ")],
+    ["PROMPT THUMBNAIL",c.thumbnail_prompt],
+    ["PROMPT VIDEO",c.video_prompt],
+    ["CTA",c.CTA||c.cta]
+  ];
+
+  return fields.filter(x=>x[1]).map(x=>`
+    <div class="result-block">
+      <h4>${escapeHtml(x[0])}</h4>
+      <p>${escapeHtml(x[1])}</p>
+    </div>`).join("");
+}
+
+$("generate-btn").onclick=async()=>{
+  const topic=$("topic").value.trim();
+
+  if(!topic) {
+    toast("Isi topik atau produk dulu");
+    return;
+  }
+
+  if(!sb) {
+    toast("Hubungkan Supabase dulu di Pengaturan");
+    $("ai-status").textContent="Supabase belum terhubung. Simpan Project URL dan anon/publishable key terlebih dahulu.";
+    return;
+  }
+
+  const btn=$("generate-btn");
+  btn.disabled=true;
+  btn.textContent="✦ Sedang membuat...";
+  $("ai-status").textContent="Menghubungi AI melalui Supabase...";
+  $("result-wrap").classList.add("hidden");
+
+  try {
+    const durationValue=parseInt($("duration").value,10)||30;
+
+    const {data,error}=await sb.functions.invoke("quick-responder",{
+      body:{
+        topic,
+        style:$("tone").value,
+        audience:$("niche").value+"; "+$("extra").value.trim(),
+        duration:durationValue
+      }
+    });
+
+    if(error) throw error;
+
+    if(!data || data.success!==true) {
+      throw new Error(data?.details || data?.error || "Edge Function tidak mengembalikan hasil yang valid.");
+    }
+
+    if(typeof data.content!=="string" || !data.content.trim()) {
+      throw new Error("AI tidak mengembalikan konten. Coba lagi.");
+    }
+
+    let contentData;
+
+    try {
+      const cleaned=data.content.trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"");
+      contentData=JSON.parse(cleaned);
+    } catch {
+      contentData={
+        title:"Paket konten: "+topic,
+        script:data.content.trim()
+      };
+    }
+
+    if(typeof contentData==="string") {
+      contentData={title:"Paket konten: "+topic,script:contentData};
+    }
+
+    latestResult={
+      ...contentData,
+      title:contentData.title||"Paket konten: "+topic,
+      niche:$("niche").value,
+      duration:$("duration").value,
+      status:"Draft",
+      created_at:new Date().toISOString()
+    };
+
+    $("result-title").textContent=latestResult.title;
+    $("result-body").innerHTML=renderResult(latestResult);
+    $("result-wrap").classList.remove("hidden");
+    $("ai-status").textContent="Berhasil! Konten dibuat oleh AI melalui quick-responder.";
+    toast("Konten AI berhasil dibuat");
+
+  } catch(e) {
+    const message=(e?.message||"Terjadi kesalahan").slice(0,220);
+    $("ai-status").textContent="Gagal membuat konten: "+message;
+    toast("Generate gagal. Periksa konfigurasi Supabase.");
+
+  } finally {
+    btn.disabled=false;
+    btn.textContent="✦ Generate paket konten AI";
+  }
+};
+
+$("save-content").onclick=()=>{
+  if(!latestResult)return;
+  contents.push(latestResult);
+  store.set("contents",contents);
+  renderStats();
+  toast("Konten tersimpan di library");
+};
+
+function config() {
+  return {
+    url:localStorage.getItem("dd_sb_url")||"",
+    key:localStorage.getItem("dd_sb_key")||""
+  };
+}
+
+async function connect() {
+  const c=config();
+
+  if(!c.url||!c.key) {
+    $("connection-label").textContent="Mode lokal / demo";
+    return false;
+  }
+
+  if(!window.supabase) {
+    $("cloud-status").textContent="Library Supabase belum termuat. Periksa koneksi internet.";
+    return false;
+  }
+
+  try {
+    sb=window.supabase.createClient(c.url,c.key);
+    $("connection-label").textContent="Cloud configured";
+    $("stat-mode").textContent="Cloud terkonfigurasi";
+    $("cloud-status").textContent="Supabase berhasil dikonfigurasi. Silakan daftar atau login.";
+    return true;
+  } catch(e) {
+    $("cloud-status").textContent=e.message;
+    return false;
+  }
+}
+
+$("connect-cloud").onclick=async()=>{
+  localStorage.setItem("dd_sb_url",$("supabase-url").value.trim());
+  localStorage.setItem("dd_sb_key",$("supabase-key").value.trim());
+  await connect();
+  toast("Konfigurasi cloud disimpan");
+};
+
+$("signup").onclick=async()=>{
+  if(!sb) {
+    toast("Hubungkan Supabase dulu");
+    return;
+  }
+
+  const {data,error}=await sb.auth.signUp({
+    email:$("auth-email").value,
+    password:$("auth-password").value
+  });
+
+  $("auth-status").textContent=error?error.message:"Pendaftaran dikirim. Cek email jika verifikasi diaktifkan.";
+  session=data.session;
+};
+
+$("login").onclick=async()=>{
+  if(!sb) {
+    toast("Hubungkan Supabase dulu");
+    return;
+  }
+
+  const {data,error}=await sb.auth.signInWithPassword({
+    email:$("auth-email").value,
+    password:$("auth-password").value
+  });
+
+  $("auth-status").textContent=error?error.message:"Login berhasil.";
+  session=data.session;
+};
+
+$("logout").onclick=async()=>{
+  if(sb)await sb.auth.signOut();
+  session=null;
+  $("auth-status").textContent="Logout berhasil.";
+};
+
+async function init() {
+  const c=config();
+  $("supabase-url").value=c.url;
+  $("supabase-key").value=c.key;
+  await connect();
+  renderStats();
+  renderAccounts();
+  renderLibrary();
+
+  if("serviceWorker"in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(()=>{});
+  }
+}
+
 init();
 })();
