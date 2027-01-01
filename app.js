@@ -373,5 +373,170 @@ async function init() {
   }
 }
 
+$("create-video-btn").onclick = async () => {
+  const btn = $("create-video-btn");
+  const status = $("video-status");
+  const preview = $("video-preview");
+  const download = $("download-video");
+
+  if (!latestResult || !latestResult.script) {
+    status.textContent = "Buat paket konten AI terlebih dahulu.";
+    return;
+  }
+
+  if (!window.MediaRecorder ||
+      !HTMLCanvasElement.prototype.captureStream) {
+    status.textContent = "Browser belum mendukung pembuatan video.";
+    return;
+  }
+
+  btn.disabled = true;
+  status.textContent = "Sedang membuat video...";
+
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = 720;
+    canvas.height = 1280;
+
+    const ctx = canvas.getContext("2d");
+
+    const shots = Array.isArray(latestResult.shot_list)
+      ? latestResult.shot_list
+      : [];
+
+    const scenes = [
+      latestResult.title || "Video TikTok",
+      ...shots,
+      latestResult.script,
+      latestResult.caption || "Follow untuk konten berikutnya!"
+    ].filter(Boolean).map(String);
+
+    const duration = Math.min(
+      60,
+      Math.max(10, Number(latestResult.duration) || 30)
+    );
+
+    const stream = canvas.captureStream(24);
+
+    const mime = [
+      "video/webm;codecs=vp9",
+      "video/webm;codecs=vp8",
+      "video/webm"
+    ].find(type => MediaRecorder.isTypeSupported(type));
+
+    const recorder = new MediaRecorder(
+      stream,
+      mime ? { mimeType: mime } : {}
+    );
+
+    const chunks = [];
+    const start = performance.now();
+
+    function drawText(text, x, y, maxWidth, lineHeight) {
+      const words = text.split(" ");
+      let line = "";
+      let row = 0;
+
+      for (const word of words) {
+        const test = line ? line + " " + word : word;
+
+        if (ctx.measureText(test).width > maxWidth && line) {
+          ctx.fillText(line, x, y + row * lineHeight);
+          line = word;
+          row++;
+        } else {
+          line = test;
+        }
+      }
+
+      if (line) {
+        ctx.fillText(line, x, y + row * lineHeight);
+      }
+    }
+
+    function render() {
+      const elapsed = (performance.now() - start) / 1000;
+      const index = Math.min(
+        scenes.length - 1,
+        Math.floor(elapsed / (duration / scenes.length))
+      );
+
+      const gradient = ctx.createLinearGradient(0, 0, 720, 1280);
+      gradient.addColorStop(0, "#171044");
+      gradient.addColorStop(1, "#111827");
+
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, 720, 1280);
+
+      ctx.fillStyle = "#a78bfa";
+      ctx.font = "bold 30px Arial";
+      ctx.fillText("DE-DEN AI STUDIO", 55, 100);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 48px Arial";
+
+      drawText(
+        scenes[index],
+        55,
+        390,
+        610,
+        65
+      );
+
+      ctx.fillStyle = "#c4b5fd";
+      ctx.font = "28px Arial";
+      ctx.fillText("Follow untuk video berikutnya!", 55, 1120);
+
+      ctx.fillStyle = "#7c3aed";
+      ctx.fillRect(55, 1190, 610, 10);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(
+        55,
+        1190,
+        610 * Math.min(1, elapsed / duration),
+        10
+      );
+
+      if (elapsed < duration) {
+        requestAnimationFrame(render);
+      } else {
+        recorder.stop();
+      }
+    }
+
+    recorder.ondataavailable = event => {
+      if (event.data.size > 0) chunks.push(event.data);
+    };
+
+    recorder.onstop = () => {
+      const blob = new Blob(chunks, { type: "video/webm" });
+      const url = URL.createObjectURL(blob);
+
+      preview.src = url;
+      download.href = url;
+      download.hidden = false;
+
+      status.textContent = "Video berhasil dibuat! Siap diputar dan diunduh.";
+
+      btn.disabled = false;
+      stream.getTracks().forEach(track => track.stop());
+    };
+
+    recorder.onerror = () => {
+      status.textContent = "Gagal merekam video.";
+      btn.disabled = false;
+      stream.getTracks().forEach(track => track.stop());
+    };
+
+    recorder.start(250);
+    render();
+
+  } catch (error) {
+    status.textContent = "Error: " + error.message;
+    btn.disabled = false;
+  }
+};
+
 init();
 })();
